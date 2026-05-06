@@ -1,4 +1,4 @@
-# Smart Global Nusantara
+# Smart Global Nusantara 2
 
 Website resmi penerbit buku **Smart Global Nusantara**, dibangun dengan **Next.js 14 (App Router)**, **TypeScript**, dan **Tailwind CSS**.
 
