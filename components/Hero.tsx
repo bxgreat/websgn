@@ -1,6 +1,72 @@
 import Link from 'next/link';
+import { getPublicBooks } from '@/lib/public-books';
+
+interface HeroSlot {
+  /** Position/rotation classes for the floating card. */
+  position: string;
+  /** Inline style overrides (animation delay). */
+  style?: React.CSSProperties;
+  /** Fallback gradient + text colour when a book has no uploaded cover. */
+  gradient: string;
+  textColor: 'light' | 'dark';
+  textColorMuted: string;
+  accentBar: string;
+}
+
+const SLOTS: HeroSlot[] = [
+  {
+    position:
+      'absolute left-0 top-8 h-72 w-52 rotate-[-8deg] animate-float rounded-lg shadow-2xl ring-1 ring-gold-300/50',
+    gradient: 'linear-gradient(135deg, #e6b133 0%, #b27d10 100%)',
+    textColor: 'dark',
+    textColorMuted: 'text-navy-800',
+    accentBar: 'bg-navy-900',
+  },
+  {
+    position:
+      'absolute right-0 top-0 h-80 w-56 rotate-[6deg] animate-float rounded-lg shadow-2xl ring-1 ring-navy-200',
+    style: { animationDelay: '1.2s' },
+    gradient: 'linear-gradient(135deg, #dae3f1 0%, #ffffff 100%)',
+    textColor: 'dark',
+    textColorMuted: 'text-navy-600',
+    accentBar: 'bg-gold-500',
+  },
+  {
+    position:
+      'absolute bottom-0 left-12 h-64 w-48 rotate-[-3deg] animate-float rounded-lg shadow-2xl ring-1 ring-navy-500/30',
+    style: { animationDelay: '2.4s' },
+    gradient: 'linear-gradient(135deg, #16264c 0%, #081024 100%)',
+    textColor: 'light',
+    textColorMuted: 'text-navy-200',
+    accentBar: 'bg-gold-400',
+  },
+];
+
+/**
+ * Static fallback shown when the admin has not uploaded any books yet
+ * (e.g. fresh install before seed). Keeps the hero looking polished.
+ */
+const FALLBACK_BOOKS = [
+  { title: 'Jejak Kata', author: 'Antologi Puisi Nusantara', coverUrl: '' },
+  { title: 'Cahaya Nusantara', author: 'Sejarah & Budaya', coverUrl: '' },
+  { title: 'Jiwa Penulis', author: 'Memoar & Refleksi', coverUrl: '' },
+];
 
 export default function Hero() {
+  const allBooks = getPublicBooks();
+  // Prefer books that already have an uploaded cover image; fall back to the
+  // newest published books otherwise. This way as soon as an admin uploads a
+  // cover in /admin/books, the hero automatically picks it up.
+  const withCovers = allBooks.filter((b) => (b as any).coverUrl);
+  const picked = (withCovers.length >= 3 ? withCovers : allBooks).slice(0, 3);
+  const heroBooks = picked.length > 0
+    ? picked.map((b) => ({
+        title: b.title,
+        author: b.author,
+        coverUrl: (b as any).coverUrl as string,
+      }))
+    : FALLBACK_BOOKS;
+
   return (
     <section className="relative overflow-hidden gradient-navy text-white">
       <div className="absolute inset-0 pattern-dots opacity-40" aria-hidden />
@@ -57,55 +123,65 @@ export default function Hero() {
         {/* Book stack illustration */}
         <div className="relative hidden lg:block">
           <div className="relative mx-auto h-[480px] w-[420px]">
-            {/* Floating book 1 */}
-            <div className="absolute left-0 top-8 h-72 w-52 rotate-[-8deg] animate-float rounded-lg bg-gradient-to-br from-gold-400 to-gold-600 shadow-2xl ring-1 ring-gold-300/50">
-              <div className="flex h-full flex-col items-center justify-center p-6 text-center">
-                <div className="mb-3 h-1 w-12 bg-navy-900" />
-                <span className="font-serif text-xl font-bold text-navy-900">
-                  Jejak Kata
-                </span>
-                <span className="mt-2 text-xs text-navy-800">
-                  Antologi Puisi Nusantara
-                </span>
-                <div className="mt-auto h-1 w-16 bg-navy-900" />
-              </div>
-            </div>
-            {/* Floating book 2 */}
-            <div
-              className="absolute right-0 top-0 h-80 w-56 rotate-[6deg] animate-float rounded-lg bg-gradient-to-br from-navy-100 to-white shadow-2xl ring-1 ring-navy-200"
-              style={{ animationDelay: '1.2s' }}
-            >
-              <div className="flex h-full flex-col items-center justify-center p-6 text-center">
-                <div className="mb-3 h-1 w-12 bg-gold-500" />
-                <span className="font-serif text-xl font-bold text-navy-900">
-                  Cahaya Nusantara
-                </span>
-                <span className="mt-2 text-xs text-navy-600">
-                  Sejarah & Budaya
-                </span>
-                <div className="mt-auto h-1 w-16 bg-gold-500" />
-              </div>
-            </div>
-            {/* Floating book 3 */}
-            <div
-              className="absolute bottom-0 left-12 h-64 w-48 rotate-[-3deg] animate-float rounded-lg bg-gradient-to-br from-navy-700 to-navy-900 shadow-2xl ring-1 ring-navy-500/30"
-              style={{ animationDelay: '2.4s' }}
-            >
-              <div className="flex h-full flex-col items-center justify-center p-6 text-center">
-                <div className="mb-3 h-1 w-12 bg-gold-400" />
-                <span className="font-serif text-lg font-bold text-white">
-                  Jiwa Penulis
-                </span>
-                <span className="mt-2 text-xs text-navy-200">
-                  Memoar & Refleksi
-                </span>
-                <div className="mt-auto h-1 w-16 bg-gold-400" />
-              </div>
-            </div>
+            {SLOTS.map((slot, i) => {
+              const book = heroBooks[i] ?? heroBooks[heroBooks.length - 1];
+              return (
+                <FloatingBook
+                  key={i}
+                  slot={slot}
+                  title={book.title}
+                  author={book.author}
+                  coverUrl={book.coverUrl}
+                />
+              );
+            })}
           </div>
         </div>
       </div>
     </section>
+  );
+}
+
+function FloatingBook({
+  slot,
+  title,
+  author,
+  coverUrl,
+}: {
+  slot: HeroSlot;
+  title: string;
+  author: string;
+  coverUrl?: string;
+}) {
+  const titleColor = slot.textColor === 'light' ? 'text-white' : 'text-navy-900';
+
+  return (
+    <div
+      className={`${slot.position} overflow-hidden`}
+      style={{
+        ...slot.style,
+        background: coverUrl ? undefined : slot.gradient,
+      }}
+    >
+      {coverUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={coverUrl}
+          alt={`Cover ${title}`}
+          className="h-full w-full object-cover"
+          loading="lazy"
+        />
+      ) : (
+        <div className="flex h-full flex-col items-center justify-center p-6 text-center">
+          <div className={`mb-3 h-1 w-12 ${slot.accentBar}`} />
+          <span className={`font-serif text-xl font-bold ${titleColor}`}>
+            {title}
+          </span>
+          <span className={`mt-2 text-xs ${slot.textColorMuted}`}>{author}</span>
+          <div className={`mt-auto h-1 w-16 ${slot.accentBar}`} />
+        </div>
+      )}
+    </div>
   );
 }
 
